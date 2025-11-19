@@ -69,13 +69,21 @@ def run(
 
     #### Set destination state ######################
     destination_state = {
-            'pos': np.array([1.0, 1.0, 1.0]),
+            'pos': np.array([random.uniform(-2, 2), random.uniform(-2, 2), random.uniform(0.5, 2)]),
             'vel': np.array([0.0, 0.0, 0.0]),
             'acc': np.array([0.0, 0.0, 0.0]),
             'jerk': np.array([0, 0, 0]),
             'yaw': 0,
             'yawdot': 0
         }
+
+    # Track error and settling time
+    settled = False
+    settling_time = None
+    error_threshold = 0.05  # meters
+    settling_window = 0.1  # seconds - must stay below threshold for this duration
+    first_settled_time = None
+    position_errors = []
 
     #### Create the environment ################################
     env = CtrlAviary(drone_model=drone,
@@ -139,6 +147,25 @@ def run(
                        control=np.hstack([pos, INIT_RPYS[j, :], np.zeros(6)])
                        )
 
+        #### Track position error and settling time ################
+        current_pos = obs[0][0:3]
+        position_error = np.linalg.norm(current_pos - pos)
+        position_errors.append(position_error)
+        current_time = i / env.CTRL_FREQ
+
+        # Check if error is below threshold
+        if position_error < error_threshold:
+            if first_settled_time is None:
+                first_settled_time = current_time
+            # Check if settled for long enough
+            if current_time - first_settled_time >= settling_window:
+                if settling_time is None:
+                    settling_time = first_settled_time
+                    settled = True
+        else:
+            # Reset if error goes above threshold
+            first_settled_time = None
+
         #### Printout ##############################################
         env.render()
 
@@ -150,6 +177,25 @@ def run(
 
     #### Close the environment #################################
     env.close()
+
+    #### Calculate final metrics ################################
+    final_pos = obs[0][0:3]
+    final_error = np.linalg.norm(final_pos - destination_state['pos'])
+    error_passed = final_error < error_threshold
+    settling_passed = settling_time is not None and settling_time < 5.0
+
+    #### Print results ##########################################
+    print(f"\n{'='*70}")
+    print(f"RESULTS:")
+    print(f"{'='*70}")
+    print(f"Destination:     x={destination_state['pos'][0]:7.4f}, y={destination_state['pos'][1]:7.4f}, z={destination_state['pos'][2]:7.4f}")
+    print(f"Final Position:  x={final_pos[0]:7.4f}, y={final_pos[1]:7.4f}, z={final_pos[2]:7.4f}")
+    print(f"Final Error:     {final_error:.6f} m")
+    print(f"Error Status:    {'PASS' if error_passed else 'FAIL'} (threshold: {error_threshold} m)")
+    print(f"Settling Time:   {settling_time if settling_time else 'N/A'} s")
+    print(f"Settling Status: {'PASS' if settling_passed else 'FAIL'} (threshold: 5.0 s)")
+    print(f"Overall:         {'PASS' if (error_passed and settling_passed) else 'FAIL'}")
+    print(f"{'='*70}\n")
 
     #### Save the simulation results ###########################
     # logger.save()
