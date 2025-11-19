@@ -33,10 +33,13 @@ class DSLPIDControl(BaseControl):
         if self.DRONE_MODEL != DroneModel.CF2X and self.DRONE_MODEL != DroneModel.CF2P:
             print("[ERROR] in DSLPIDControl.__init__(), DSLPIDControl requires DroneModel.CF2X or DroneModel.CF2P")
             exit()
-
-        # You can initialize more parameters here
-
-        # Your code ends here
+        
+        self.g = g
+        self.Kp_pos = np.array([0.55, 0.55, 1.22])
+        self.Kd_pos = np.array([0.32, 0.32, 0.57])
+        self.Kp_att = np.diag([510000, 510000, 1020000])
+        self.Kd_att = np.diag([127000, 127000, 635000])
+        self.max_tilt = np.pi / 4
 
         ######################################################
         # Do not change these parameters below
@@ -192,17 +195,33 @@ class DSLPIDControl(BaseControl):
         ndarray
             (3,3)-shaped array of floats representing the current rotation matrix (from quaternion).
         """
+        
+        err_pos = target_pos - cur_pos
+        err_vel = target_vel - cur_vel
+        F_g = np.array([0, 0, (mass * self.g)]).transpose()
+        target_yaw = target_rpy[2]
+        
+        # pd control law
+        target_thrust = self.Kp_pos * err_pos + self.Kd_pos * err_vel + mass * target_acc + F_g
+        
+        thrust_horz = target_thrust[:2]
+        thrust_z = target_thrust[2]
+        max_horz_thrust = thrust_z * math.tan(self.max_tilt)
+        if np.linalg.norm(thrust_horz) > max_horz_thrust:
+            thrust_horz = thrust_horz * (max_horz_thrust / np.linalg.norm(thrust_horz))
+        target_thrust = np.array([thrust_horz[0], thrust_horz[1], thrust_z])
+        
+        # desired orientation
+        target_zB = target_thrust / np.linalg.norm(target_thrust)
+        target_xC = np.array([math.cos(target_yaw), math.sin(target_yaw), 0])
+        target_yB = np.cross(target_zB, target_xC) / np.linalg.norm(np.cross(target_zB, target_xC))
+        target_xB = np.cross(target_yB, target_zB)
+        target_rot = (np.vstack([target_xB, target_yB, target_zB])).transpose()
+        target_rpy = (Rotation.from_matrix(target_rot)).as_euler('zxy')
+        
+        cur_rot = np.array(p.getMatrixFromQuaternion(cur_quat)).reshape(3, 3)
 
-        #Write your code here
-
-        target_thrust = np.zeros(3)
-        target_rpy = np.zeros(3)
-        pos_e = np.zeros(3)
-        cur_rotation = np.zeros((3,3))
-
-        #Your code ends here
-
-        return target_thrust, target_rpy, pos_e, cur_rotation
+        return target_thrust, target_rpy, err_pos, cur_rot
 
     def _dslPIDAttitudeControl(self,
                                control_timestep,
@@ -233,12 +252,18 @@ class DSLPIDControl(BaseControl):
             (4,1)-shaped array of integers containing the RPMs to apply to each of the 4 motors.
 
         """
-
-        #Write your code here
-
-        target_torques = np.zeros(3)
-
-        #Your code ends here
+        
+        cur_rot = np.array(p.getMatrixFromQuaternion(cur_quat)).reshape(3, 3)
+        target_rot = (Rotation.from_euler('zxy', target_euler, degrees=False)).as_matrix()
+        
+        # orientation error
+        err_rot = np.dot(target_rot.transpose(), cur_rot) - np.dot(cur_rot.transpose(), target_rot)
+        err_ori = 0.5 * np.array([err_rot[2, 1], err_rot[0, 2], err_rot[1, 0]])
+        
+        # angular velocity error
+        err_ang_vel = target_rpy_rates - cur_ang_vel
+        
+        target_torques = - np.dot(self.Kp_att, err_ori) + np.dot(self.Kd_att, err_ang_vel)
 
     ################################################################################
 
@@ -256,7 +281,9 @@ class DSLPIDControl(BaseControl):
         """Utility function interfacing 1, 2, or 3D thrust input use cases.
 
         Parameters
-        ----------
+        ---
+        
+        -------
         thrust : ndarray
             Array of floats of length 1, 2, or 4 containing a desired thrust input.
 
