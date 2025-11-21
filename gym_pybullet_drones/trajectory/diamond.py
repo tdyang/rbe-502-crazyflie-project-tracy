@@ -1,6 +1,7 @@
 import numpy as np
+import polynomial_trajectory as poly_traj
 
-def diamond(t, tfinal=8):
+def diamond(t, tf=8):
     """
     Generate the desired state of a drone following a diamond-shaped trajectory.
 
@@ -9,7 +10,7 @@ def diamond(t, tfinal=8):
 
     Parameters:
         t (float): Current time (in seconds).
-        tfinal (float): Total trajectory duration.
+        tf (float): Total trajectory duration.
 
     Returns:
         desired_state (dict):
@@ -20,17 +21,57 @@ def diamond(t, tfinal=8):
             - 'yaw'   (float): Desired yaw angle (set to zero).
             - 'yawdot' (float): Desired yaw rate (set to zero).
     """
-    """
-    Write your code here.
-    """
+    u, ux, tseg = 1.0/np.sqrt(2), 1.0, tf/4
+    zeros = np.zeros(3)
+    
+    vertex = lambda i: [
+        (0.0, 0.0),
+        (  u,   u),
+        (0.0, 2*u),
+        ( -u,   u),
+        (0.0, 0.0)
+    ][i]
+    
+    make_pos = lambda y, z: np.array([0.0, y, z])
+    
+    match t:
+        case t if 0 <= t < 2:
+            seg_idx = 0
+            t_local = t
+            
+        case t if 2 <= t < 4:
+            seg_idx = 1
+            t_local = t - 2
+            
+        case t if 4 <= t < 6:
+            seg_idx = 2
+            t_local = t - 4
+            
+        case t if 6 <= t < 8:
+            seg_idx = 3
+            t_local = t - 6
+            
+        case _:
+            return {
+                'pos': np.array([ux, 0, 0]),
+                'vel': zeros, 'acc': zeros, 'jerk': zeros,
+                'yaw': 0.0, 'yawdot': 0.0
+            }
+            
+    p0_yz = make_pos(*vertex(seg_idx))
+    pf_yz = make_pos(*vertex(seg_idx + 1))
 
-    desired_state = {
-        'pos': pos,
-        'vel': vel,
-        'acc': acc,
-        'jerk': np.array([0, 0, 0]),
-        'yaw': 0,
-        'yawdot': 0
+    coeffs_yz = poly_traj.solve_polynomial_trajectory_3d(0, tseg, p0_yz, zeros, zeros, pf_yz, zeros, zeros)
+    pos_yz, vel_yz, acc_yz = poly_traj.evaluate_polynomial_3d(coeffs_yz, t_local)
+
+    coeffs_x = poly_traj.solve_polynomial_coefficients(0, tf, 0, 0, 0, ux, 0, 0)
+    x, vx, ax = poly_traj.evaluate_polynomial(coeffs_x, t)
+
+    return {
+        'pos': np.array([x, pos_yz[1], pos_yz[2]]),
+        'vel': np.array([vx, vel_yz[1], vel_yz[2]]),
+        'acc': np.array([ax, acc_yz[1], acc_yz[2]]),
+        'jerk': zeros,
+        'yaw': 0.0,
+        'yawdot': 0.0
     }
-
-    return desired_state
