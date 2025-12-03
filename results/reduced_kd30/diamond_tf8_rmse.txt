@@ -1,0 +1,10 @@
+============================================================
+Trajectory Tracking RMSE Results
+============================================================
+
+DIAMOND (TF=8S) Trajectory:
+  RMSE X-axis: 0.010577 m
+  RMSE Y-axis: 0.028822 m
+  RMSE Z-axis: 0.014193 m
+  RMSE Total:  0.033824 m
+

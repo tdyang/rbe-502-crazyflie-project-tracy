@@ -1,0 +1,10 @@
+============================================================
+Trajectory Tracking RMSE Results
+============================================================
+
+CIRCLE (TF=15S) Trajectory:
+  RMSE X-axis: 0.014768 m
+  RMSE Y-axis: 0.015431 m
+  RMSE Z-axis: 0.049259 m
+  RMSE Total:  0.053690 m
+
