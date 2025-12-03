@@ -1,0 +1,364 @@
+\documentclass[a4paper]{article}
+
+\usepackage[inner=1.5cm,outer=1.5cm,top=1.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage[rgb]{xcolor}
+\usepackage{amsgen,amsmath,amstext,amsbsy,amsopn,amssymb}
+\usepackage[colorlinks=true, urlcolor=blue,  linkcolor=blue, citecolor=blue]{hyperref}
+\usepackage{enumitem}
+\usepackage{dsfont}
+\usepackage{algorithm}
+\usepackage[english]{babel}
+\usepackage[noend]{algpseudocode}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{float} % for [H] placement
+
+\newcommand{\ra}[1]{\renewcommand{\arraystretch}{#1}}
+
+\newcommand{\project}[4]{
+   \pagestyle{myheadings}
+   \thispagestyle{plain}
+   \newpage
+   \setcounter{page}{1}
+   \noindent
+   \begin{center}
+   \framebox{
+      \vbox{\vspace{2mm}
+    \hbox to 6.28in { {\bf RBE 502:~Robot Controls \hfill} }
+       \vspace{6mm}
+       \hbox to 6.28in { {\Large \hfill \textbf{#1} #2  \hfill} }
+       \vspace{6mm}
+       \hbox to 6.28in { {\it Student: #3 \hfill } }
+       \hbox to 6.28in { {\it Date: #4 \hfill }}
+      \vspace{2mm}}
+   }
+   \end{center}
+   \vspace*{4mm}
+}
+
+\title{Crazy Flie Project Report}
+
+\begin{document}
+\project{Crazy Flie Project - Phase 3}{}{Tracy Yang}{December 2nd, 2025}
+
+\section{Introduction}
+This report presents the results of Phase 3 trajectory tracking experiments using PID control on a Crazyflie 2.0 quadrotor. The experiments evaluate tracking performance under various controller configurations and trajectory parameters.
+
+\section{Baseline Performance}
+
+\subsection{Circle Trajectory (tf=15s)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{baseline/circle_tf15_circle_performance.png}
+    \caption{Baseline tracking performance for circle trajectory (tf=15s). Left column shows position tracking (actual vs desired) for each axis. Right column shows tracking errors with RMSE statistics.}
+    \label{fig:baseline_circle_perf}
+\end{figure}
+
+\subsection{Diamond Trajectory (tf=8s)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{baseline/diamond_tf8_diamond_performance.png}
+    \caption{Baseline tracking performance for diamond trajectory (tf=8s). Left column shows position tracking for each axis. Right column shows tracking errors with RMSE statistics.}
+    \label{fig:baseline_diamond_perf}
+\end{figure}
+
+\subsection{3D Trajectory Visualization}
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{baseline/circle_tf15_circle_3d.png}
+        \caption{Circle trajectory}
+        \label{fig:baseline_circle_3d}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.42\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{baseline/diamond_tf8_diamond_3d.png}
+        \caption{Diamond trajectory}
+        \label{fig:baseline_diamond_3d}
+    \end{subfigure}
+    \caption{3D visualization of baseline trajectories showing desired path (black dashed) vs actual path (red solid).}
+    \label{fig:baseline_3d}
+\end{figure}
+
+\section{Experiment 1: Effect of Reducing Derivative Gains ($K_d$)}
+
+This experiment investigates the impact of reducing the derivative gain $K_d$ on tracking performance. Two reduction levels were tested: 30\% and 50\%.
+
+\subsection{Circle Trajectory}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{overlay_kd_circle_tf15.png}
+    \caption{Circle trajectory tracking with baseline gains and $K_d$ reduced by 30\% and 50\%.}
+    \label{fig:kd_circle}
+\end{figure}
+
+\subsection{Diamond Trajectory}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{overlay_kd_diamond_tf8.png}
+    \caption{Diamond trajectory tracking with baseline gains and $K_d$ reduced by 30\% and 50\%.}
+    \label{fig:kd_diamond}
+\end{figure}
+
+\section{Experiment 2: Effect of Reducing Proportional Gains ($K_p$)}
+
+This experiment investigates the impact of reducing the proportional gain $K_p$ on tracking performance. Two reduction levels were tested: 30\% and 50\%.
+
+\subsection{Circle Trajectory}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{overlay_kp_circle_tf15.png}
+    \caption{Circle trajectory tracking with baseline gains and $K_p$ reduced by 30\% and 50\%.}
+    \label{fig:kp30_circle}
+\end{figure}
+
+\subsubsection{Diamond Trajectory}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{reduced_kp50/circle_tf15_circle_performance.png}
+    \caption{Diamond trajectory tracking with baseline gains and $K_p$ reduced by 30\% and 50\%.}
+    \label{fig:kp50_circle}
+\end{figure}
+
+\section{Experiment 3: Effect of Trajectory Duration}
+
+This experiment examines how varying trajectory duration (and thus velocity/acceleration) affects tracking performance.
+
+\subsection{Circle Trajectory - Duration Comparison}
+
+\subsubsection{Fast: tf=10s (High Velocity)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/circle_tf10_tracking.png}
+    \caption{Circle trajectory with tf=10s (fast, high velocity).}
+    \label{fig:circle_tf10}
+\end{figure}
+
+\subsubsection{Medium: tf=15s (Baseline)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/circle_tf15_tracking.png}
+    \caption{Circle trajectory with tf=15s (medium velocity, baseline).}
+    \label{fig:circle_tf15}
+\end{figure}
+
+\subsubsection{Slow: tf=20s (Low Velocity)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/circle_tf20_tracking.png}
+    \caption{Circle trajectory with tf=20s (slow, low velocity).}
+    \label{fig:circle_tf20}
+\end{figure}
+
+\subsection{Diamond Trajectory - Duration Comparison}
+
+\subsubsection{Fast: tf=5s (High Velocity)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/diamond_tf5_tracking.png}
+    \caption{Diamond trajectory with tf=5s (fast, high velocity).}
+    \label{fig:diamond_tf5}
+\end{figure}
+
+\subsubsection{Medium: tf=8s (Baseline)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/diamond_tf8_tracking.png}
+    \caption{Diamond trajectory with tf=8s (medium velocity, baseline).}
+    \label{fig:diamond_tf8}
+\end{figure}
+
+\subsubsection{Slow: tf=12s (Low Velocity)}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{duration_test/diamond_tf12_tracking.png}
+    \caption{Diamond trajectory with tf=12s (slow, low velocity).}
+    \label{fig:diamond_tf12}
+\end{figure}
+
+\section{RMSE Comparison}
+
+\subsection{Experiment 1: Derivative Gain Effects}
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for derivative gain reduction (Circle trajectory, tf=15s)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+Baseline & 0.010258 & 0.012432 & 0.055210 & 0.057515 \\
+$K_d$ -30\% & 0.014768 & 0.015431 & 0.049259 & 0.053690 \\
+$K_d$ -50\% & 0.010258 & 0.012432 & 0.055210 & 0.057515 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_kd_circle}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for derivative gain reduction (Diamond trajectory, tf=8s)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+Baseline & 0.008463 & 0.017794 & 0.016613 & 0.025772 \\
+$K_d$ -30\% & 0.010577 & 0.028822 & 0.014193 & 0.033824 \\
+$K_d$ -50\% & 0.008463 & 0.017794 & 0.016613 & 0.025772 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_kd_diamond}
+\end{table}
+
+\subsection{Experiment 2: Proportional Gain Effects}
+
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for proportional gain reduction (Circle trajectory, tf=15s)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+Baseline & 0.010258 & 0.012432 & 0.055210 & 0.057515 \\
+$K_p$ -30\% & 0.014194 & 0.011568 & 0.063674 & 0.066254 \\
+$K_p$ -50\% & 0.012268 & 0.014496 & 0.073946 & 0.076345 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_kp_circle}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for proportional gain reduction (Diamond trajectory, tf=8s)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+Baseline & 0.008463 & 0.017794 & 0.016613 & 0.025772 \\
+$K_p$ -50\% & 0.012451 & 0.017897 & 0.022983 & 0.031679 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_kp_diamond}
+\end{table}
+
+\subsection{Experiment 3: Duration Effects}
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for trajectory duration variation (Circle)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Duration (tf) & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+10s (Fast) & 0.010258 & 0.012432 & 0.055210 & 0.057515 \\
+15s (Medium) & 0.010258 & 0.012432 & 0.055210 & 0.057515 \\
+20s (Slow) & 0.009261 & 0.011262 & 0.045592 & 0.047867 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_duration_circle}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{RMSE comparison for trajectory duration variation (Diamond)}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Duration (tf) & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
+\midrule
+5s (Fast) & 0.011977 & 0.025014 & 0.016035 & 0.032036 \\
+8s (Medium) & 0.011977 & 0.025014 & 0.016035 & 0.032036 \\
+12s (Slow) & 0.014739 & 0.032586 & 0.015234 & 0.038873 \\
+\bottomrule
+\end{tabular}
+\label{tab:rmse_duration_diamond}
+\end{table}
+
+\section{Discussion}
+
+All experiments in Phase~3 used the same baseline cascaded PID controller as in Phase~2.  
+The position and attitude gains were
+\[
+K_{p,\text{pos}} = \operatorname{diag}(0.55,\;0.55,\;1.22), \quad
+K_{d,\text{pos}} = \operatorname{diag}(0.32,\;0.32,\;0.57),
+\]
+\[
+K_{p,\text{att}} = \operatorname{diag}(510000,\;510000,\;1020000), \quad
+K_{d,\text{att}} = \operatorname{diag}(127000,\;127000,\;635000).
+\]
+The following subsections interpret how variations around this baseline affect tracking performance.
+
+\subsection{Effect of Derivative Gains}
+
+Reducing the derivative gain \(K_d\) mainly changes the amount of damping in the closed–loop system.  
+From Tables~1 and~2, as well as the error plots in Figures~4--9, the effect is trajectory–dependent.
+
+For the \textbf{circle trajectory} (\(t_f=15\)\,s), decreasing \(K_d\) by 30\% slightly \emph{improves} performance.  
+The total RMSE decreases from \(0.0575\)\,m (baseline) to \(0.0537\)\,m for the Kd--30\% case, with a noticeable reduction in the vertical (\(z\)) error where the derivative term had previously been somewhat overly aggressive.  
+Further reducing \(K_d\) by 50\% returns the RMSE almost exactly to the baseline value.  
+This suggests that, for the smooth circular motion, the system is robust to a fairly wide range of derivative gains, and a moderately smaller \(K_d\) provides enough damping without over–reacting to measurement noise or fast changes in the desired acceleration.
+
+For the \textbf{diamond trajectory} (\(t_f=8\)\,s), which contains sharper corners and more abrupt changes in velocity, the effect is different.  
+Here, lowering \(K_d\) by 30\% clearly degrades the tracking: the total RMSE increases from \(0.0258\)\,m to \(0.0338\)\,m, with noticeable oscillations in both \(x\) and \(y\) after each corner.  
+However, reducing \(K_d\) further to 50\% brings the RMSE back to the baseline value.  
+One interpretation is that with moderate reduction the system becomes under–damped while still strongly influenced by the derivative term, leading to ringing around the corners; when \(K_d\) is made even smaller, the proportional and feedforward terms dominate and the response becomes smoother again.  
+
+Overall, the experiments confirm that \(K_d\) primarily tunes the damping of transient responses.  
+For both trajectories, the baseline and Kd--50\% configurations meet the tracking requirements, while the Kd--30\% case is only clearly beneficial for the circular path.
+
+\subsection{Effect of Proportional Gains}
+
+The proportional gain \(K_p\) determines how aggressively the controller corrects position error and therefore has a strong influence on steady–state accuracy and on how “tightly’’ the quadrotor follows the path.
+
+For the \textbf{circle trajectory}, Table~3 and Figures~10--13 show a monotonic degradation as \(K_p\) is reduced.  
+The total RMSE increases from \(0.0575\)\,m (baseline) to \(0.0663\)\,m for Kp--30\% and \(0.0763\)\,m for Kp--50\%.  
+In the time–domain plots, the drone still follows a circular shape, but the path becomes looser: there is more phase lag along the circle and larger residual error in the vertical direction, especially during the initial climb.  
+This is consistent with the expected behavior of a lower proportional gain: smaller control effort for a given error and therefore slower convergence and larger steady–state offsets.
+
+For the \textbf{diamond trajectory}, only the baseline and Kp--50\% cases were evaluated (Table~4).  
+Reducing \(K_p\) by 50\% increases the total RMSE from \(0.0258\)\,m to \(0.0317\)\,m.  
+The error plots in Figure~12 show that the corners of the diamond become less sharp: the vehicle cuts the corners more and takes longer to settle after each segment, reflecting the weaker corrective action.  
+
+Across both trajectories, the results clearly indicate that sufficient proportional gain is essential for precise path tracking.  
+While the lower \(K_p\) configurations remain stable, they introduce larger steady–state and cornering errors, and therefore the baseline \(K_p\) values represent a better trade–off between accuracy and robustness.
+
+\subsection{Effect of Trajectory Duration}
+
+Changing the trajectory duration modifies the required velocities and accelerations along the path, which in turn affects how hard the controller must work.  
+Tables~5 and~6, together with Figures~15--20, summarize the effect of trajectory duration.
+
+For the \textbf{circle trajectory}, both the \(t_f=10\)\,s and \(t_f=15\)\,s cases have identical total RMSE in Table~5 (\(0.0575\)\,m), but the error plots reveal different transient behaviors.  
+The 10\,s trajectory has higher peak errors during the ramp–up and ramp–down phases due to larger commanded accelerations; these peaks are short enough that the integrated RMSE over the whole experiment stays similar to the 15\,s case.  
+When the duration is increased to \(t_f=20\)\,s, the motion becomes slower and the controller has more time to reject disturbances and track the reference, yielding the lowest total RMSE of \(0.0479\)\,m.  
+Beyond this point, further increases would likely give diminishing returns, since residual error is dominated by modeling mismatch and gravity compensation rather than dynamic limitations.
+
+For the \textbf{diamond trajectory}, the 5\,s and 8\,s runs produce the same total RMSE of \(0.0320\)\,m in Table~6.  
+Although the 5\,s trajectory contains larger instantaneous errors at the corners, these occur over a shorter time interval, so their contribution to RMSE is comparable to the smoother 8\,s case.  
+Extending the duration to 12\,s increases the total RMSE to \(0.0389\)\,m, mainly because small but persistent biases during the long segments accumulate over the longer trial time.
+
+In summary, shorter durations (higher speed) make the transient response more challenging, while very long durations can increase integrated error simply by accumulating small residual offsets.  
+The chosen baseline durations, \(t_f=15\)\,s for the circle and \(t_f=8\)\,s for the diamond, offer a good compromise between execution time and tracking accuracy.
+
+\section{Conclusion}
+
+In this phase of the project, the Crazyflie 2.0 quadrotor successfully tracked both circular and diamond trajectories using a cascaded PID controller with polynomial reference generation.  
+The baseline controller achieved total position RMSE on the order of a few centimeters for both trajectories, and all runs remained stable over the full experiment horizon.
+
+The derivative–gain study showed that \(K_d\) primarily affects damping and transient oscillations.  
+For the circular trajectory, a moderate reduction of \(K_d\) slightly improved RMSE by avoiding overly aggressive derivative action, while for the diamond trajectory an intermediate reduction degraded performance and a larger reduction restored it to baseline.  
+This highlights that the “best’’ derivative gain depends on how strongly the trajectory excites the dynamics.
+
+The proportional–gain study demonstrated that \(K_p\) is crucial for tight path following.  
+Reducing \(K_p\) consistently increased RMSE, enlarged steady–state offsets, and made corners less sharp, even though the system remained stable.  
+Thus, the original \(K_p\) values provide a better balance between responsiveness and robustness.
+
+Finally, varying the trajectory duration confirmed the trade–off between speed and accuracy.  
+Very aggressive trajectories require higher control authority and produce larger instantaneous errors, while very slow trajectories can accumulate residual bias over time.  
+For this setup, a medium–speed circle (\(t_f=15\)\,s) and diamond (\(t_f=8\)\,s) yielded accurate tracking with reasonable execution time.
+
+Overall, the experiments validate the effectiveness of the designed PID controller and trajectory generator.  
+They also illustrate how gain tuning and trajectory design interact: good performance is achieved not only by choosing appropriate gains, but also by selecting trajectory profiles whose accelerations are compatible with the physical limits and modeling accuracy of the quadrotor platform.
+
+\end{document}

@@ -1,5 +1,5 @@
 import numpy as np
-import polynomial_trajectory as poly_traj
+from gym_pybullet_drones.trajectory import polynomial_trajectory as poly_traj
 
 def diamond(t, tf=8):
     """
@@ -23,7 +23,7 @@ def diamond(t, tf=8):
     """
     u, ux, tseg = 1.0/np.sqrt(2), 1.0, tf/4
     zeros = np.zeros(3)
-    
+
     vertex = lambda i: [
         (0.0, 0.0),
         (  u,   u),
@@ -31,25 +31,25 @@ def diamond(t, tf=8):
         ( -u,   u),
         (0.0, 0.0)
     ][i]
-    
+
     make_pos = lambda y, z: np.array([0.0, y, z])
     
     match t:
-        case t if 0 <= t < 2:
+        case t if 0 <= t < tseg:
             seg_idx = 0
             t_local = t
             
-        case t if 2 <= t < 4:
+        case t if tseg <= t < 2 * tseg:
             seg_idx = 1
-            t_local = t - 2
+            t_local = t - tseg
             
-        case t if 4 <= t < 6:
+        case t if 2 * tseg <= t < 3 * tseg:
             seg_idx = 2
-            t_local = t - 4
+            t_local = t - 2 * tseg
             
-        case t if 6 <= t < 8:
+        case t if 3 * tseg <= t <= tf:
             seg_idx = 3
-            t_local = t - 6
+            t_local = t - 3 * tseg
             
         case _:
             return {

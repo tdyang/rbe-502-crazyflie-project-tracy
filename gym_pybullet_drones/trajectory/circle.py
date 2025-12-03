@@ -1,5 +1,5 @@
 import numpy as np
-import polynomial_trajectory as poly_traj
+from gym_pybullet_drones.trajectory import polynomial_trajectory as poly_traj
 
 def circular_trajectory(t_local, R=1.0, z_d=1.0, duration=5.0):
     """
@@ -43,9 +43,9 @@ def circle(t, tf=15):
     Generate the desired state of a drone following a circular trajectory.
 
     The trajectory has three phases:
-    - Phase 1 (0-5s): Transition from hover [0,0,0.5] to circle start [1,0,1]
-    - Phase 2 (5-10s): Circular motion at radius R=1m, altitude z=1m
-    - Phase 3 (10-15s): Return to hover [0,0,0.5]
+    - Phase 1 : Transition from hover [0,0,0.5] to circle start [1,0,1]
+    - Phase 2 : Circular motion at radius R=1m, altitude z=1m
+    - Phase 3 : Return to hover [0,0,0.5]
 
     Parameters:
         t (float): Current time (in seconds).
@@ -62,23 +62,44 @@ def circle(t, tf=15):
     """
     R = 1.0
     z_d = 1.0
-    circle_dur = 5.0
     hover_pos = np.array([0.0, 0.0, 0.5])
     zeros = np.zeros(3)
+    
+    t_trans = tf * 0.2
+    circle_dur = tf * 0.6
+
+    if circle_dur <= 0: circle_dur = 1e-3
+
+    t0 = 0.0
+    t1 = t_trans
+    t2 = t1 + circle_dur
+    t3 = tf
+    
+    p_start, v_start, a_start = circular_trajectory(0.0,        R, z_d, circle_dur)
+    p_end,   v_end,   a_end   = circular_trajectory(circle_dur, R, z_d, circle_dur)
 
     match t:
-        case t if 0 <= t < 5:  # transition to circle
+        case t if t0 <= t < t1:  # transition to circle
             pf, vf, af = circular_trajectory(0.0, R, z_d, circle_dur)
-            coeffs = poly_traj.solve_polynomial_trajectory_3d(0, 5, hover_pos, zeros, zeros, pf, vf, af)
+            coeffs = poly_traj.solve_polynomial_trajectory_3d(
+                t0,        t1,
+                hover_pos, zeros, zeros,
+                p_start,   v_start, a_start
+            )
             pos, vel, acc = poly_traj.evaluate_polynomial_3d(coeffs, t)
 
-        case t if 5 <= t < 10:  # circular motion
-            pos, vel, acc = circular_trajectory(t - 5, R, z_d, circle_dur)
+        case t if t1 <= t < t2:  # circular motion
+            t_local = t - t1
+            pos, vel, acc = circular_trajectory(t_local, R, z_d, circle_dur)
 
-        case t if 10 <= t <= 15:  # return to hover
+        case t if t2 <= t <= t3:  # return to hover
             p0, v0, a0 = circular_trajectory(circle_dur, R, z_d, circle_dur)
-            coeffs = poly_traj.solve_polynomial_trajectory_3d(0, 5, p0, v0, a0, hover_pos, zeros, zeros)
-            pos, vel, acc = poly_traj.evaluate_polynomial_3d(coeffs, t - 10)
+            coeffs = poly_traj.solve_polynomial_trajectory_3d(
+                t2,        t3,
+                p_end,     v_end, a_end,
+                hover_pos, zeros, zeros
+            )
+            pos, vel, acc = poly_traj.evaluate_polynomial_3d(coeffs, t)
 
         case _:
             pos, vel, acc = hover_pos, zeros, zeros
