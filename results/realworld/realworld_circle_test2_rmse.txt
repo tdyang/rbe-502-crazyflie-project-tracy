@@ -1,0 +1,6 @@
+RMSE Results for realworld_circle_test2
+==================================================
+RMSE X:     0.014163 m
+RMSE Y:     0.013592 m
+RMSE Z:     0.136298 m
+RMSE Total: 0.137704 m

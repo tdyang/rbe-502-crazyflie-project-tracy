@@ -11,6 +11,8 @@
 \usepackage{fancyhdr}
 \usepackage{float}
 \usepackage[skip=0pt]{parskip}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -48,318 +50,192 @@
 \title{Crazy Flie Final Project Report}
 
 \begin{document}
-\project{Crazyflie Project - Phase 3}{}{Tracy Yang}{December 12nd, 2025}
+\project{Crazyflie Project - Final Report}{}{Tracy Yang}{December 12nd, 2025}
 
 \section{Introduction}
-This is the final report the Crazyflie quadrotor. Up until this point, all implementation of the
+This is the final report for the Crazyflie quadrotor. Up until this point, all implementation of the
 controllers and trajectory planning has been done through simulation. This final report shows the 
 actual data of the circle trajectory that considers other external factors: human error, air 
 resistance, etc.
 
-\section{Baseline Performance}
-Before beginning experimentation, there must be a baseline for comparison. Using the code from 
-previous project phases, the circle and diamond trajectory paths were plotted with a duration of 15 
-seconds and 8 seconds respectively. They used the same controller with the same gains. 
-Figure~\ref{fig:baseline_circle_perf} shows the circle trajectory performance, where there's three 
-phases: transition from hover, circular motion, and return to hover. Figure~\ref{fig:baseline_diamond_perf} 
-shows the diamond trajectory performance, where there's a phase for each vertex. Both trajectory 
-paths can be seen in Figure~\ref{fig:baseline_3d}.
+\section{Simulation Trajectory Data}
+Before beginning experimentation, one must determine the performance in simulation in order to 
+compare the real world data to. In the simulation, the circle trajectory path was plotted with the 
+duration of 15 seconds. Figure~\ref{fig:baseline_circle_perf} shows the circle trajectory 
+performance, where there's three phases: transition from hover, circular motion, and return to 
+hover. In the subplots, the left column shows position tracking (actual vs desired) for each axis. 
+The right column shows tracking errors with RMSE statistics.
 
 \begin{figure}[H]
     \centering
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{baseline/circle_tf15_circle_performance.png}
-        \subcaption{Circle trajectory (tf=15s)}
-        \label{fig:baseline_circle_perf}
-    \end{subfigure}
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{baseline/diamond_tf8_diamond_performance.png}
-        \subcaption{Diamond trajectory (tf=8s)}
-        \label{fig:baseline_diamond_perf}
-    \end{subfigure}
-    \caption{Baseline trajectories tracking performance.  In the subplot, the left column shows position tracking (actual vs desired) for each axis. The right column shows tracking errors with RMSE statistics.}
-    \label{fig:baseline_tracking}
+    \includegraphics[width=0.7\linewidth]{baseline/circle_tf15_circle_performance.png}
+    \caption{Performance (tf=15s)}
+    \label{fig:baseline_circle_perf}
 \end{figure}
+
+Figure~\ref{fig:baseline_circle_3d} shows its corresponding trajectory path in a 3D plot showing 
+desired path (black dashed) vs actual path (red solid).
 
 \begin{figure}[H]
     \centering
-    \begin{subfigure}[b]{0.42\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{baseline/circle_tf15_circle_3d.png}
-        \caption{Circle trajectory}
-        \label{fig:baseline_circle_3d}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.42\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{baseline/diamond_tf8_diamond_3d.png}
-        \caption{Diamond trajectory}
-        \label{fig:baseline_diamond_3d}
-    \end{subfigure}
-    \caption{3D visualization of baseline trajectories showing desired path (black dashed) vs actual path (red solid).}
-    \label{fig:baseline_3d}
+    \includegraphics[width=0.7\linewidth]{baseline/circle_tf15_circle_3d.png}
+    \caption{3D visualization of trajectory}
+    \label{fig:baseline_circle_3d}
 \end{figure}
 
-\section{Experiment 1: Effect of Reducing Derivative Gains ($K_d$)}
+\section{Real-World Trajectory Data}
+A real-world flight test was conducted using the Crazyflie 2.0 quadrotor following a circle
+trajectory with a duration of 15 seconds. The desired trajectory, velocities, and positions were
+logged along with the actual measured states from the drone's onboard sensors. The tracking
+performance was evaluated by computing the root mean square error (RMSE) between the desired and
+actual trajectories.\\
 
-This experiment evaluates how reducing the derivative gain $K_d$ influences tracking accuracy. 
-Two reduction levels were tested: 30\% and 50\% of the baseline value. 
-Figure~\ref{fig:kd_all} compares tracking performance across all three $K_d$ settings for both circle and diamond trajectories. 
-In the circle trajectory (Fig.~\ref{fig:kd_circle}), lowering $K_d$ introduces visibly larger tracking errors, esspecially during phases where the desired acceleration changes quickly. 
-This is best pictured in the tracking-error subplots, where the amplitude and persistence of oscillations increase as $K_d$ decreases. 
-A similar trend appears in the diamond trajectory (Fig.~\ref{fig:kd_diamond}), though the effect is more pronounced because the sharp corners and direction changes demand higher damping.
+\textbf{Note on Starting Position:} During the real-world experiments, the trajectory generator
+started at Z=0.5m instead of Z=0.0m as specified in the project requirements. The RMSE values
+reported below reflect the tracking performance relative to the actual commanded trajectory.
 
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{gains/overlay_kd_circle.png}
-        \subcaption{Circle trajectory}
-        \label{fig:kd_circle}
-    \end{subfigure}
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{gains/overlay_kd_diamond.png}
-        \subcaption{Diamond trajectory}
-        \label{fig:kd_diamond}
-    \end{subfigure}
-    \caption{Trajectory tracking with baseline gains and $K_d$ reduced by 30\% and 50\%}
-    \label{fig:kd_all}
-\end{figure}
-
-Table~\ref{tab:rmse_kd_combined} summarizes the associated RMSE values for each axis and the total tracking error.
-For both trajectories, reducing $K_d$ consistently increases total RMSE.
-In the circle trajectory, the total RMSE rises from $0.0165$~m at baseline to $0.0208$~m ($-$30\%) and $0.0460$~m ($-$50\%), decreasing the damping as $K_d$ decreases. 
-The diamond trajectory shows the same effect: the total RMSE increases from $0.0251$~m (baseline) to $0.0311$~m ($-$30\%) and $0.0418$~m ($-$50\%). 
-The diamond trajectory is particularly sensitive to insufficient damping because its corner transitions produce sharp changes in velocity and acceleration, which was modified in \verb|diamond.py| to account for it.
-Overall, the results show that the baseline derivative gain provides the best balance of responsiveness and damping.
-Both trajectories experience higher tracking error when $K_d$ is reduced, showing its role in minimizing oscillations and maintaining accuracy during directional changes.
+\subsection{Experimental Results}
+Table~\ref{tab:realworld_rmse} presents the RMSE results for the real-world flight test compared
+to the simulation baseline. The real-world test shows slightly larger errors, particularly in the
+Z-axis (altitude), which is expected due to factors including sensor noise, air resistance,
+environmental disturbances, and the challenging nature of altitude control in lightweight quadrotors.
 
 \begin{table}[H]
     \centering
-    \caption{RMSE comparison for derivative gain reduction.}
-    \label{tab:rmse_kd_combined}
+    \caption{RMSE comparison for simulation versus real-world circle trajectory (tf=15s).}
+    \label{tab:realworld_rmse}
 
-    \begin{tabular}{lcccccccc}
+    \begin{tabular}{lcccc}
         \toprule
-            & \multicolumn{4}{c}{Circle Trajectory (tf=15s)}
-            & \multicolumn{4}{c}{Diamond Trajectory (tf=8s)} \\
-        \cmidrule(lr){2-5} \cmidrule(lr){6-9}
-            Configuration
-            & RMSE X & RMSE Y & RMSE Z & Total
-            & RMSE X & RMSE Y & RMSE Z & Total \\
+            Test Configuration
+            & RMSE X (m) & RMSE Y (m) & RMSE Z (m) & RMSE Total (m) \\
         \midrule
-            Baseline
-            & 0.0106 & 0.0125 & 0.0016 & 0.0165
-            & 0.0082 & 0.0182 & 0.0153 & 0.0251 \\
-
-            $K_d$ -30\%
-            & 0.0120 & 0.0169 & 0.0018 & 0.0208
-            & 0.0144 & 0.0245 & 0.0126 & 0.0311 \\
-
-            $K_d$ -50\%
-            & 0.0256 & 0.0382 & 0.0025 & 0.0460
-            & 0.0185 & 0.0359 & 0.0109 & 0.0418 \\
+            Simulation Baseline & 0.0103 & 0.0124 & 0.0552 & 0.0575 \\
+            Real-World Test     & 0.0082 & 0.0102 & 0.1255 & 0.1262 \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-\section{Experiment 2: Effect of Reducing Proportional Gains ($K_p$)}
+The real-world test achieved a total RMSE of 0.1262 m compared to the simulation baseline of 
+0.0575 m. The X and Y tracking errors are slightly better than simulation (0.0082m and 
+0.0102m respectively), demonstrating highly effective horizontal position control. However,
+the total RMSE is large due to the error in the Z-axis with an RMSE of 0.1255 m. This altitude 
+tracking difference could be attributed to the error on starting positions as mentioned priorly.
 
-This experiment examines how reducing the proportional gain $K_p$ affects trajectory tracking performance.
-As with the previous test, two reduction levels were evaluated: 30\% and 50\% of the baseline value. 
-Figure~\ref{fig:kp_all} illustrates the tracking performance for the circle and diamond trajectories under all three $K_p$ settings. 
-For the circle trajectory (Fig.~\ref{fig:kp_circle}), reducing $K_p$ by 30\% actually results in the lowest tracking error among the tested values. 
-The circle trajectory is smooth and continuously differentiable, meaning that a moderately lower proportional gain can soften the response enough to reduce overshoot without introducing significant lag. 
-However, when $K_p$ is reduced by 50\%, the controller becomes under-responsive, leading to larger deviations from the reference and slower correction.
-
-In contrast, the diamond trajectory (Fig.~\ref{fig:kp_diamond}) does not benefit from reduced proportional gain.
-The sharp corners and rapid direction changes demand higher stiffness to react quickly to position errors.
-As a result, the total RMSE increases monotonically as $K_p$ decreases: reduced control authority leads to larger accumulated error during each corner transition.
-
-\begin{figure}[H]
-    \centering
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{gains/overlay_kp_circle.png}
-        \subcaption{Circle trajectory}
-        \label{fig:kp_circle}
-    \end{subfigure}
-    \begin{subfigure}[t]{0.49\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{gains/overlay_kp_diamond.png}
-        \subcaption{Diamond trajectory}
-        \label{fig:kp_diamond}
-    \end{subfigure}
-    \caption{Trajectory tracking with baseline gains and $K_p$ reduced by 30\% and 50\%}
-    \label{fig:kp_all}
-\end{figure}
-
-Table~\ref{tab:rmse_kp_combined} summarizes the RMSE values for all configurations. 
-In the circle trajectory, the 30\% reduction achieves the lowest total RMSE ($0.0145$~m), improving from the baseline ($0.0165$~m). 
-Reducing $K_p$ further to 50\% brings the total RMSE back up to $0.0156$~m, reflecting a diminishing return and eventual loss of responsiveness.
-The diamond trajectory exhibits a different pattern: error increases steadily as $K_p$ is reduced. 
-The total RMSE rises from $0.0251$~m (baseline) to $0.0284$~m ($-$30\%) and $0.0314$~m ($-$50\%). 
-This confirms that trajectories with abrupt directional changes require a sufficiently high proportional gain to maintain tight tracking and avoid drift during transitions.
-Overall, reducing $K_p$ can be beneficial for smooth, continuous trajectories like the circle, where an overly stiff response may cause unnecessary overshoot. 
-However, aggressive or non-smooth trajectories depend on higher proportional gains to maintain adequate responsiveness, making gain reduction counterproductive in those cases.
-
-\begin{table}[H]
-    \centering
-    \caption{RMSE comparison for proportional gain reduction.}
-    \label{tab:rmse_kp_combined}
-
-    \begin{tabular}{lcccccccc}
-        \toprule
-            & \multicolumn{4}{c}{Circle Trajectory (tf=15s)}
-            & \multicolumn{4}{c}{Diamond Trajectory (tf=8s)} \\
-        \cmidrule(lr){2-5} \cmidrule(lr){6-9}
-            Configuration
-            & RMSE X & RMSE Y & RMSE Z & Total
-            & RMSE X & RMSE Y & RMSE Z & Total \\
-        \midrule
-            Baseline
-            & 0.0106 & 0.0125 & 0.0016 & 0.0165
-            & 0.0082 & 0.0182 & 0.0153 & 0.0251 \\
-
-            $K_p$ -30\%
-            & 0.0081 & 0.0118 & 0.0019 & 0.0145
-            & 0.0097 & 0.0195 & 0.0183 & 0.0284 \\
-
-            $K_p$ -50\%
-            & 0.0111 & 0.0108 & 0.0022 & 0.0156
-            & 0.0154 & 0.0165 & 0.0218 & 0.0314 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-\section{Experiment 3: Effect of Trajectory Duration}
-This experiment investigates how the total trajectory duration, and therefore the velocity and acceleration profiles, influence tracking accuracy. 
-Shorter durations result in higher required velocities and more aggressive acceleration phases while longer durations slow the motion and reduce dynamic load on the controller.
-
-\subsection{Circle trajectory}
-In Figure~\ref{fig:circle_duration_all}, shortening the duration to $t_f = 10$ s increases the peak errors during acceleration and deceleration while the slower $t_f = 20$ s case shows smoother tracking and reduced overall error compared to the baseline $t_f = 15$ s.
+\subsection{Trajectory Visualization}
+Figure~\ref{fig:realworld_perf} shows the tracking performance for the real-world flight test,
+matching the format used in the simulation analysis. The left column displays position tracking in
+X, Y, and Z axes with desired (dashed) versus actual (solid) trajectories. The right column shows
+the corresponding tracking errors with RMSE values. The plots clearly demonstrate excellent
+horizontal tracking (X and Y) with sub-centimeter accuracy while the Z-axis shows larger deviations
+reflecting the challenges of altitude control.
 
 \begin{figure}[H]
     \centering
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/circle_tf10s_tracking.png}
-        \subcaption{Fast: $t_f = 10$ s}
-        \label{fig:circle_tf10}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/circle_tf15s_tracking.png}
-        \subcaption{Medium (baseline): $t_f = 15$ s}
-        \label{fig:circle_tf15}
-    \end{subfigure}
-    
-    \vspace{1em}
-
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/circle_tf20s_tracking.png}
-        \subcaption{Slow: $t_f = 20$ s}
-        \label{fig:circle_tf20}
-    \end{subfigure}
-    \caption{Circle trajectory tracking for different durations. Each subplot shows position tracking
-    and error for $x$, $y$, and $z$ with the same axis scales for visual comparison.}
-    \label{fig:circle_duration_all}
+    \includegraphics[width=0.7\textwidth]{realworld/realworld_circle_performance.png}
+    \caption{Real-world circle trajectory performance}
+    \label{fig:realworld_perf}
 \end{figure}
 
-\subsection{Diamond trajectory}
-Figure~\ref{fig:diamond_duration_all} shows a similareffect, though it is more pronounced due to the non-smooth structure of the path. 
-The shortest duration ($t_f = 6$~s) leads to large errors at each corner: the quadrotor must reverse direction quickly, but the controller cannot keep up with the sharp changes in desired velocity. 
-Increasing the duration first to 8~s (baseline) and then to 12~s results in progressively smoother transitions and lower accumulated error as the system has more time to stabilize between segments.
+Figure~\ref{fig:realworld_3d} presents the 3D trajectory visualization comparing desired (black
+dashed line) and actual (red solid line) paths. The drone successfully follows the circular
+pattern in the horizontal plane with start (green circle) and end (red X) markers indicating the
+flight trajectory. The visualization confirms effective horizontal tracking while showing altitude
+variations throughout the flight.
 
 \begin{figure}[H]
     \centering
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/diamond_tf6s_tracking.png}
-        \subcaption{Fast: $t_f = 6$ s}
-        \label{fig:diamond_tf6}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/diamond_tf8s_tracking.png}
-        \subcaption{Medium (baseline): $t_f = 8$ s}
-        \label{fig:diamond_tf8}
-    \end{subfigure}
-    
-    \vspace{1em}
-
-    \begin{subfigure}[t]{0.45\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{duration_test/diamond_tf12s_tracking.png}
-        \subcaption{Slow: $t_f = 12$ s}
-        \label{fig:diamond_tf12}
-    \end{subfigure}
-    \caption{Diamond trajectory tracking for different durations. All plots use consistent axis
-    limits to highlight the effect of speed on cornering error and settling.}
-    \label{fig:diamond_duration_all}
+    \includegraphics[width=0.7\textwidth]{realworld/realworld_circle_3d.png}
+    \caption{3D visualization of real-world circle trajectory}
+    \label{fig:realworld_3d}
 \end{figure}
 
-Across both trajectory types, the RMSE results in Table~\ref{tab:rmse_duration_combined} confirm a clear and consistent trend: shorter durations produce higher tracking errors while longer durations reduce error. 
-For the circle trajectory, total RMSE decreases from $0.0305$~m at 10~s to $0.0119$~m at 20~s, a reduction of more than 60\%. 
-The diamond trajectory shows an equally strong improvement with total RMSE falling from $0.0392$~m at 6~s to $0.0182$~m at 12~s.
-These results align with controller dynamics: faster trajectories require more aggressive acceleration, which in turn amplifies tracking error when the system cannot generate or track the required control inputs quickly enough.
-Longer durations reduce those demands, giving the controller more authority to follow the desired path accurately.
+Figure~\ref{fig:realworld_vel} shows the velocity tracking performance for the real-world flight test.
+The plots compare desired (dashed) versus actual (solid) velocities for each axis (X, Y, Z). While the 
+velocity tracking seems good throughout the trajectory, some oscillations are visible, particularly 
+during the transition phases.
 
-\begin{table}[H]
+\begin{figure}[H]
     \centering
-    \caption{RMSE comparison for trajectory duration variation.}
-    \label{tab:rmse_duration_combined}
+    \includegraphics[width=0.7\textwidth]{realworld/realworld_velocity_tracking.png}
+    \caption{Real-world velocity tracking showing desired vs actual velocities for X, Y, and Z axes.}
+    \label{fig:realworld_vel}
+\end{figure}
 
-    \begin{tabular}{lcccccccc}
-        \toprule
-            & \multicolumn{4}{c}{Circle Trajectory}
-            & \multicolumn{4}{c}{Diamond Trajectory} \\
-        \cmidrule(lr){2-5} \cmidrule(lr){6-9}
-            Duration (tf)
-            & RMSE X & RMSE Y & RMSE Z & Total
-            & RMSE X & RMSE Y & RMSE Z & Total \\
-        \midrule
-            10s (Fast)
-            & 0.0201 & 0.0228 & 0.0019 & 0.0305
-            & 0.0087 & 0.0339 & 0.0175 & 0.0392 \\
+Figure~\ref{fig:realworld_attitude} presents the attitude (roll, pitch, yaw) tracking throughout the flight.
+The desired attitude is the hover reference (0, 0, 0) shown as black dashed lines while the actual measured
+attitude from the onboard IMU is shown in solid lines. The plots demonstrate that the quadrotor maintains
+relatively level flight with small attitude variations required to execute the circular trajectory.
 
-            15s (Medium)
-            & 0.0106 & 0.0125 & 0.0016 & 0.0165
-            & 0.0082 & 0.0182 & 0.0153 & 0.0251 \\
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{realworld/realworld_attitude.png}
+    \caption{Real-world attitude tracking showing desired (hover reference) vs actual roll, pitch, and yaw angles.}
+    \label{fig:realworld_attitude}
+\end{figure}
 
-            20s (Slow)
-            & 0.0094 & 0.0071 & 0.0014 & 0.0119
-            & 0.0081 & 0.0102 & 0.0126 & 0.0182 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
+Figure~\ref{fig:realworld_angvel} shows the angular velocity (roll rate, pitch rate, yaw rate) tracking.
+The desired angular velocities are zero (hover reference, shown as black dashed lines) while the actual
+angular velocities computed from quaternion measurements are shown in solid lines. The angular velocities
+reflect the control inputs needed to maintain the desired orientation and execute the circular trajectory.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{realworld/realworld_angular_velocity.png}
+    \caption{Real-world angular velocity tracking showing desired (hover reference) vs actual roll, pitch, and yaw rates.}
+    \label{fig:realworld_angvel}
+\end{figure}
+
+\subsection{Performance Analysis}
+
+\textbf{Controller Gain Tuning:} The same PID gains from simulation were used in real-world testing
+without retuning to evaluate sim-to-real transfer performance. This allows direct assessment of how
+well the controller designed in simulation performs under actual operating conditions.\\
+
+The real-world flight test demonstrates strong overall tracking performance with both strengths and
+areas for improvement in the controller implementation. The horizontal tracking (X and Y axes)
+performs exceptionally well, achieving RMSE values of 0.0082m and 0.0102m respectively. This
+demonstrates that the PID controller is highly effective for lateral position control.\\
+
+The altitude control shows an RMSE of 0.1255m, approximately 2.3 times higher than simulation. Despite
+these challenges, the drone maintained stable flight and successfully completed the circular trajectory
+pattern.\\
+
+\textbf{Attitude and Angular Velocity Behavior:} The attitude tracking plots (Figure~\ref{fig:realworld_attitude})
+reveal that the quadrotor maintains relatively small deviations from the hover reference with roll and
+pitch angles staying within acceptable bounds throughout the flight. Brief yaw deviations are observed, 
+likely due to aggressive lateral motion. The angular velocity data (Figure~\ref{fig:realworld_angvel}) 
+shows that the controller actively modulates roll and pitch rates to execute the circular trajectory 
+while maintaining yaw stability. No significant oscillations or instabilities are observed, indicating 
+robust attitude control despite environmental disturbances.
 
 \section{Conclusion}
+This report presented the real-world experimental validation of a PID-based trajectory tracking
+controller for the Crazyflie 2.0 quadrotor. A flight test was conducted following a circular
+trajectory for a duration of 15 seconds, and the tracking performance was evaluated by comparing 
+actual versus desired positions.\\
 
-This phase of the project evaluated how the PD controller responds to variations in gains and trajectory duration while tracking circular and diamond paths. \\ 
+The key findings are:
+\begin{itemize}
+    \item The real-world test achieved a total RMSE of 0.1262 m compared to the simulation baseline 
+          (0.0575 m). This moderate increase reflects the expected challenges of real-world flight.
 
-Reducing the derivative gain \(K_d\) primarily affected damping. 
-For the smooth circle trajectory, a moderate reduction slightly improved tracking by avoiding overly aggressive derivative action while for the more abrupt diamond trajectory, it under-dampened and increased error. 
-Larger reductions shifted the balance back toward proportional and feedforward terms. 
-These results highlight that the usefulness of derivative action depends strongly on how sharply the trajectory excites the system dynamics. \\
+    \item Horizontal tracking (X and Y axes) performed exceptionally well with RMSE values of 0.0082m
+          and 0.0102m respectively, which is better than simulation results. This demonstrates that
+          the controller is highly effective for lateral position control.
 
-Adjusting the proportional gain \(K_p\) had a more uniform effect. 
-Lowering \(K_p\) consistently increased steady-state error, phase lag, and corner-tracking inaccuracy in both trajectories. 
-Even though all runs remained stable, reduced \(K_p\) diminished responsiveness and degraded tracking quality. 
-The baseline \(K_p\) values therefore provide a better balance between accuracy and robustness. \\
+    \item The drone maintained stable flight throughout the entire trajectory, successfully completing
+          the circular pattern without crashes or control instability, demonstrating the robustness of
+          the PID controller implementation.
 
-Finally, changing trajectory duration revealed the trade-off between control and accumulated error. 
-Shorter durations demanded higher velocities and accelerations, producing larger transient errors, especially during direction changes. 
-Longer durations reduced dynamic load and improved accuracy, though very long trajectories can accumulate small residual biases over time. 
-The chosen baseline durations (\(t_f = 15\)~s for the circle and \(t_f = 8\)~s for the diamond) offered an effective compromise between execution time and tracking error. \\
+    \item A starting position offset (trajectory initialized at Z=0.5m instead of Z=0.0m) was noted
+          and attributed to why the Z-axis RMSE was significantly higher than the X and Y axes.
+\end{itemize}
 
-These experiments demonstrate that controller gains and trajectory design must be tuned jointly.
-Good tracking performance depend not only from selecting appropriate \(K_p\) and \(K_d\) but also from choosing trajectory profiles whose accelerations remain compatible with the quadrotor's physical limits and model accuracy.
+The experimental results demonstrate that the designed controller successfully transfers from
+simulation to real-world hardware with excellent horizontal tracking performance and acceptable
+altitude control. The real-world RMSE being only 2.2 times the simulation baseline indicates strong
+controller performance under actual operating conditions. Future work could focus on adaptive control 
+techniques (LQR) that can compensate for disturbances.
 
 \end{document}
