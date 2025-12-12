@@ -179,7 +179,7 @@ class Logger(object):
         """Save the logs to file.
         """
         with open(os.path.join(self.OUTPUT_FOLDER, "save-flight-"+datetime.now().strftime("%m.%d.%Y_%H.%M.%S")+".npy"), 'wb') as out_file:
-            np.savez(out_file, timestamps=self.timestamps, states=self.states, controls=self.controls)
+            np.savez(out_file, timestamps=self.timestamps, states=self.states, des_states=self.des_states, controls=self.controls)
 
     ################################################################################
 

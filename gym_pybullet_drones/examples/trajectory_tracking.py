@@ -47,6 +47,7 @@ DEFAULT_CONTROL_FREQ_HZ = 48
 DEFAULT_DURATION_SEC = 10
 DEFAULT_OUTPUT_FOLDER = 'results'
 DEFAULT_COLAB = False
+DEFAULT_TYPE = "circle"
 
 def run(
         drone=DEFAULT_DRONES,
@@ -61,7 +62,10 @@ def run(
         control_freq_hz=DEFAULT_CONTROL_FREQ_HZ,
         duration_sec=DEFAULT_DURATION_SEC,
         output_folder=DEFAULT_OUTPUT_FOLDER,
-        colab=DEFAULT_COLAB
+        colab=DEFAULT_COLAB,
+        trajectory_type=DEFAULT_TYPE,
+        kp_scale=1.0,
+        kd_scale=1.0
         ):
     #### Initialize the simulation #############################
     H = .1
@@ -107,6 +111,13 @@ def run(
     if drone in [DroneModel.CF2X, DroneModel.CF2P]:
         ctrl = [DSLPIDControl(drone_model=drone) for i in range(num_drones)]
 
+    if kp_scale != 1.0:
+        for c in ctrl:
+            c.Kp_pos = c.Kp_pos * kp_scale
+    if kd_scale != 1.0:
+        for c in ctrl:
+            c.Kd_pos = c.Kd_pos * kd_scale
+
     #### Run the simulation ####################################
     action = np.zeros((num_drones,4))
     START = time.time()
@@ -116,8 +127,12 @@ def run(
         #### Step the simulation ###################################
         obs, reward, terminated, truncated, info = env.step(action)
 
-        des_st = circle.circle(elapsed)
-        # des_st = diamond.diamond(elapsed)
+        if trajectory_type == "circle":
+            des_st = circle.circle(elapsed, tf=duration_sec)
+        elif trajectory_type == "diamond":
+            des_st = diamond.diamond(elapsed, tf=duration_sec)
+        else:
+            raise ValueError(f"Unknown trajectory type: {trajectory_type}")
         pos = des_st["pos"]
         vel = des_st["vel"]
         acc = des_st["acc"]
@@ -156,12 +171,14 @@ def run(
     env.close()
 
     #### Save the simulation results ###########################
-    # logger.save()
+    logger.save()
     # logger.save_as_csv("pid") # Optional CSV save
 
     #### Plot the simulation results ###########################
     if plot:
         logger.plot()
+
+    return logger
 
 
 if __name__ == "__main__":
@@ -178,8 +195,11 @@ if __name__ == "__main__":
     parser.add_argument('--simulation_freq_hz', default=DEFAULT_SIMULATION_FREQ_HZ,        type=int,           help='Simulation frequency in Hz (default: 240)', metavar='')
     parser.add_argument('--control_freq_hz',    default=DEFAULT_CONTROL_FREQ_HZ,         type=int,           help='Control frequency in Hz (default: 48)', metavar='')
     parser.add_argument('--duration_sec',       default=DEFAULT_DURATION_SEC,         type=int,           help='Duration of the simulation in seconds (default: 5)', metavar='')
-    parser.add_argument('--output_folder',     default=DEFAULT_OUTPUT_FOLDER, type=str,           help='Folder where to save logs (default: "results")', metavar='')
+    parser.add_argument('--output_folder',      default=DEFAULT_OUTPUT_FOLDER, type=str,           help='Folder where to save logs (default: "results")', metavar='')
     parser.add_argument('--colab',              default=DEFAULT_COLAB, type=bool,           help='Whether example is being run by a notebook (default: "False")', metavar='')
+    parser.add_argument('--trajectory_type',    default='circle', type=str, choices=['circle', 'diamond'], help='Trajectory type: circle or diamond (default: circle)', metavar='')
+    parser.add_argument('--kp_scale',           default=1.0, type=float, help='Scale factor for Kp gains (1.0=baseline, 0.7=30%% reduction, 0.5=50%% reduction)', metavar='')
+    parser.add_argument('--kd_scale',           default=1.0, type=float, help='Scale factor for Kd gains (1.0=baseline, 0.7=30%% reduction, 0.5=50%% reduction)', metavar='')
     ARGS = parser.parse_args()
 
     run(**vars(ARGS))

@@ -43,8 +43,8 @@ def circle(t, tf=15):
     Generate the desired state of a drone following a circular trajectory.
 
     The trajectory has three phases:
-    - Phase 1 : Transition from hover [0,0,0.5] to circle start [1,0,1]
-    - Phase 2 : Circular motion at radius R=1m, altitude z=1m
+    - Phase 1 : Transition from hover [0,0,0.5] to circle start [1,0,0.6]
+    - Phase 2 : Circular motion at radius R=1m, altitude z=0.6m
     - Phase 3 : Return to hover [0,0,0.5]
 
     Parameters:
@@ -62,11 +62,11 @@ def circle(t, tf=15):
     """
     R = 1.0
     z_d = 1.0
-    hover_pos = np.array([0.0, 0.0, 0.5])
+    hover_pos = np.array([0.0, 0.0, 0.1])
     zeros = np.zeros(3)
-    
-    t_trans = tf * 0.2
-    circle_dur = tf * 0.6
+
+    t_trans = tf * 0.3
+    circle_dur = tf * 0.4
 
     if circle_dur <= 0: circle_dur = 1e-3
 
@@ -80,7 +80,6 @@ def circle(t, tf=15):
 
     match t:
         case t if t0 <= t < t1:  # transition to circle
-            pf, vf, af = circular_trajectory(0.0, R, z_d, circle_dur)
             coeffs = poly_traj.solve_polynomial_trajectory_3d(
                 t0,        t1,
                 hover_pos, zeros, zeros,
@@ -93,7 +92,6 @@ def circle(t, tf=15):
             pos, vel, acc = circular_trajectory(t_local, R, z_d, circle_dur)
 
         case t if t2 <= t <= t3:  # return to hover
-            p0, v0, a0 = circular_trajectory(circle_dur, R, z_d, circle_dur)
             coeffs = poly_traj.solve_polynomial_trajectory_3d(
                 t2,        t3,
                 p_end,     v_end, a_end,

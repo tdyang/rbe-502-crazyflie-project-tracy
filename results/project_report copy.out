@@ -1,0 +1,8 @@
+\BOOKMARK [1][-]{section.1}{Introduction}{}% 1
+\BOOKMARK [1][-]{section.2}{Baseline Performance}{}% 2
+\BOOKMARK [1][-]{section.3}{Experiment 1: Effect of Reducing Derivative Gains \(Kd\)}{}% 3
+\BOOKMARK [1][-]{section.4}{Experiment 2: Effect of Reducing Proportional Gains \(Kp\)}{}% 4
+\BOOKMARK [1][-]{section.5}{Experiment 3: Effect of Trajectory Duration}{}% 5
+\BOOKMARK [2][-]{subsection.5.1}{Circle trajectory}{section.5}% 6
+\BOOKMARK [2][-]{subsection.5.2}{Diamond trajectory}{section.5}% 7
+\BOOKMARK [1][-]{section.6}{Conclusion}{}% 8

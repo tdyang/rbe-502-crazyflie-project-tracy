@@ -5,8 +5,8 @@ def diamond(t, tf=8):
     """
     Generate the desired state of a drone following a diamond-shaped trajectory.
 
-    The function computes the drone’s position, velocity, and acceleration at
-    any given time 't' while following a diamond-shaped trajectory.
+    The function computes the drone's position, velocity, and acceleration at
+    any given time 't' while following a diamond-shaped trajectory with smoothed corners.
 
     Parameters:
         t (float): Current time (in seconds).
@@ -33,35 +33,47 @@ def diamond(t, tf=8):
     ][i]
 
     make_pos = lambda y, z: np.array([0.0, y, z])
-    
+
+    corner_vel_factor = 0.3
+
     match t:
         case t if 0 <= t < tseg:
             seg_idx = 0
             t_local = t
-            
+
         case t if tseg <= t < 2 * tseg:
             seg_idx = 1
             t_local = t - tseg
-            
+
         case t if 2 * tseg <= t < 3 * tseg:
             seg_idx = 2
             t_local = t - 2 * tseg
-            
+
         case t if 3 * tseg <= t <= tf:
             seg_idx = 3
             t_local = t - 3 * tseg
-            
+
         case _:
             return {
                 'pos': np.array([ux, 0, 0]),
                 'vel': zeros, 'acc': zeros, 'jerk': zeros,
                 'yaw': 0.0, 'yawdot': 0.0
             }
-            
+
     p0_yz = make_pos(*vertex(seg_idx))
     pf_yz = make_pos(*vertex(seg_idx + 1))
 
-    coeffs_yz = poly_traj.solve_polynomial_trajectory_3d(0, tseg, p0_yz, zeros, zeros, pf_yz, zeros, zeros)
+    delta_yz = pf_yz - p0_yz
+    edge_length = np.linalg.norm(delta_yz)
+
+    if edge_length > 0:
+        v0_yz = corner_vel_factor * delta_yz / tseg
+        vf_yz = corner_vel_factor * delta_yz / tseg
+    else:
+        v0_yz = zeros
+        vf_yz = zeros
+
+    coeffs_yz = poly_traj.solve_polynomial_trajectory_3d(0, tseg, p0_yz, v0_yz, zeros, pf_yz, vf_yz, zeros)
     pos_yz, vel_yz, acc_yz = poly_traj.evaluate_polynomial_3d(coeffs_yz, t_local)
 
     coeffs_x = poly_traj.solve_polynomial_coefficients(0, tf, 0, 0, 0, ux, 0, 0)
